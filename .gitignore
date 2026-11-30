@@ -1,0 +1,24 @@
+node_modules/
+dist/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Local database
+server/data/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Test coverage and logs
+coverage/
+*.log
+
+# Local HTTPS certificates
+certs/
+*.pem
+*.key
