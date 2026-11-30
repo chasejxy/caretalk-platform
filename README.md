@@ -6,6 +6,19 @@ CareTalk is a full-stack walkie-talkie application designed to enable fast, intu
 
 It combines real-time Push-to-Talk (PTT), staff availability management, authenticated communication and multilingual AI-powered product assistance.
 
+## Live Demo
+
+CareTalk is deployed on Railway and accessible at:
+
+**[https://caretalk-platform-production.up.railway.app](https://caretalk-platform-production.up.railway.app)**
+
+- Accessible from desktop and mobile browsers.
+- No local installation or configuration is required.
+- HTTPS is enabled through Railway.
+- Demo staff accounts are provisioned in advance.
+- Demo credentials are provided separately.
+
+To test real-time communication, sign in with two different staff accounts using separate browsers or physical devices.
 
 ## Key Features
 
@@ -29,21 +42,140 @@ CareTalk follows a modular monolith architecture with clearly separated service 
 - **Modularity:** Authentication, presence, PTT and AI assistance are implemented as separate services within a single backend.
 - **Reliability:** Session isolation, idempotent floor requests, disconnect cleanup and automatic timeouts.
 - **AI Independence:** Core communication functionality does not depend on the availability of the LLM service.
+- **Deployment Simplicity:** The compiled React frontend and backend are served through an Express application, simplifying deployment and configuration.
 
 ## Technology Stack
 
 | Layer | Technology |
 |---|---|
 | Frontend | React, TypeScript, Vite |
-| Backend | Node.js, TypeScript, Express |
+| Backend | Node.js 24.x, TypeScript, Express |
 | Real-time Signaling | Socket.IO |
 | Audio Communication | WebRTC |
 | Database | SQLite |
 | Authentication | JWT, bcrypt |
 | AI Integration | Groq LLM API |
 | Testing | Vitest |
+| Cloud Hosting | Railway |
+| Persistent Storage | Railway Volume |
+| Source Control | GitHub |
 
-## Getting Started
+## Cloud Deployment
+
+CareTalk is deployed on Railway as a single-service cloud application.
+
+### Deployment Architecture
+
+```mermaid
+flowchart TD
+    GitHub[GitHub Repository] --> Railway
+
+    Desktop[Desktop Browser] <-->|HTTPS / WSS| Railway
+    Mobile[Mobile Browser] <-->|HTTPS / WSS| Railway
+
+    subgraph Railway[Railway Cloud Service]
+        Frontend[React Frontend]
+        Backend[Express Backend]
+        Socket[Socket.IO Signaling]
+        Frontend --> Backend
+        Backend --> Socket
+    end
+
+    Backend --> Database[(SQLite Persistent Volume)]
+    Backend --> Groq[Groq LLM API]
+
+    Desktop <-->|WebRTC Peer-to-Peer Audio| Mobile
+```
+
+### Deployment Configuration
+
+| Component | Configuration |
+|---|---|
+| Hosting Platform | Railway |
+| Deployment Environment | Production |
+| Runtime | Node.js 24.x |
+| Application Server | Express |
+| Frontend Hosting | Compiled React application served by Express |
+| HTTPS | Managed by Railway |
+| Real-time Communication | Socket.IO over secure WebSocket |
+| Database | SQLite |
+| Persistent Storage | Railway Volume mounted at `/data` |
+| Secret Management | Railway environment variables |
+| Deployment Source | GitHub repository |
+
+### Build and Start Commands
+
+From the repository root:
+
+Build the application:
+
+```bash
+npm run build
+```
+
+Start the application:
+
+```bash
+npm start
+```
+
+The root build command installs dependencies and compiles both the frontend and backend.
+
+The Express server listens on `0.0.0.0` and uses the runtime port provided by Railway.
+
+### Production Environment Variables
+
+Configure the following environment variables in Railway:
+
+```env
+NODE_ENV=production
+CLIENT_URL=https://caretalk-platform-production.up.railway.app
+JWT_SECRET=<secure-generated-secret>
+
+HTTPS_ENABLED=false
+DATA_DIR=/data
+
+GROQ_API_KEY=<your-api-key>
+GROQ_MODEL=openai/gpt-oss-20b
+```
+
+Railway handles HTTPS termination, so application-level TLS is not required in the cloud environment.
+
+Sensitive values are managed through environment variables and are not committed to the repository.
+
+### Database Persistence
+
+A Railway persistent volume is mounted at `/data`.
+
+The SQLite database is stored within this volume rather than the application's temporary filesystem.
+
+This configuration is intended to preserve staff accounts across application restarts and redeployments.
+
+Temporary presence, floor ownership and communication sessions remain in memory and are reinitialized when the backend restarts.
+
+### Cloud Account Provisioning
+
+Staff accounts can be provisioned through the Railway service shell.
+
+From the deployed `server` directory:
+
+```bash
+node dist/scripts/create-user.js
+```
+
+Follow the interactive prompts to provide a staff name, email address, role and password.
+
+Supported staff roles include:
+
+- Nurse
+- Care Assistant
+- Doctor
+
+Public self-registration is intentionally disabled.
+
+The deployed application runs independently of the developer's local machine.
+
+## Getting Started (Local Development)
 
 ### Prerequisites
 
@@ -137,9 +269,19 @@ Use separate browser profiles or physical devices with different staff accounts 
 
 Browser microphone access requires a secure context, such as HTTPS or localhost.
 
-### Option A: Direct HTTPS
+### Option A: Cloud-hosted Application (Recommended)
 
-Configure trusted TLS certificates and update the environment variables:
+Use the deployed Railway application:
+
+https://caretalk-platform-production.up.railway.app
+
+Railway provides a public HTTPS endpoint that can be accessed from desktop and mobile browsers.
+
+No additional TLS configuration or local network setup is required for accessing the hosted application.
+
+### Option B: Direct HTTPS
+
+For self-hosted environments, configure trusted TLS certificates and update the environment variables:
 
 ```env
 PORT=4000
@@ -151,7 +293,7 @@ HTTPS_KEY_PATH=../certs/caretalk-key.pem
 
 Ensure that the participating devices trust the certificate and can access the configured host and port.
 
-### Option B: HTTPS Reverse Proxy
+### Option C: HTTPS Reverse Proxy
 
 Run the application locally with `HTTPS_ENABLED=false` and expose it through an HTTPS reverse proxy that supports WebSocket connections.
 
@@ -165,7 +307,13 @@ tailscale serve --bg http://127.0.0.1:4000
 
 Tailscale is optional and is not an application dependency.
 
-The current WebRTC configuration uses STUN for connectivity discovery. TURN infrastructure is recommended for production deployment across restrictive networks.
+### WebRTC Connectivity
+
+The current WebRTC configuration uses STUN for connectivity discovery.
+
+While the application is publicly accessible through Railway, audio is transmitted directly between peers rather than through the Railway application server.
+
+TURN infrastructure is recommended to improve connectivity across restrictive networks and firewalls.
 
 ## Push-to-Talk Workflow
 
@@ -202,6 +350,8 @@ If the LLM is unavailable, the application falls back to the static English user
 
 ## Testing
 
+### Automated Testing
+
 Run the automated tests from the `server` directory:
 
 ```bash
@@ -218,7 +368,26 @@ Automated tests cover:
 - Staff availability restrictions.
 - Session isolation and cleanup.
 
-Manual integration testing covered authentication, real-time presence synchronization, cross-device audio communication, multilingual AI responses and fallback behaviour.
+### Manual Integration Testing
+
+Manual integration testing covered:
+
+- Staff authentication.
+- Real-time presence synchronization.
+- Cross-device audio communication.
+- Multilingual AI responses.
+- Static documentation fallback behaviour.
+
+### Cloud Deployment Validation
+
+The deployed application has been accessed successfully through:
+
+- Desktop browsers.
+- Mobile browsers.
+- The public Railway HTTPS endpoint.
+- Provisioned staff accounts.
+
+Broader network compatibility, restart recovery and large-scale concurrency require further validation.
 
 ## Security and Privacy
 
@@ -229,19 +398,27 @@ Manual integration testing covered authentication, real-time presence synchroniz
 - Server-side session and participant validation.
 - Parameterized SQL queries.
 - Environment-based secret management.
+- HTTPS for cloud-hosted application access.
+- Encrypted WebRTC media transmission.
 - No intentional recording or persistent storage of audio.
+- Demo credentials are distributed separately from the public repository.
 
 ## Scalability and Future Improvements
 
+The current implementation prioritizes simplicity, maintainability and reliable core communication workflows.
+
+The modular architecture allows individual components to evolve as operational requirements and usage increase.
+
 | Current Implementation | Future Production Design |
 |---|---|
-| SQLite | PostgreSQL for shared relational persistence |
+| SQLite with persistent cloud storage | PostgreSQL for shared relational persistence |
 | In-memory presence and floor state | Redis-backed shared state and atomic distributed floor control |
 | Single backend instance | Horizontal scaling with Socket.IO Redis adapter |
-| Peer-to-peer WebRTC | TURN infrastructure and SFU for group communication |
-| Local deployment | Containerized cloud deployment |
+| Peer-to-peer WebRTC with STUN | TURN infrastructure and SFU for group communication |
+| Single-service Railway deployment | Multi-instance cloud deployment with high availability |
 | Basic logging | Centralized monitoring, metrics and alerting |
 | JWT authentication | Enterprise SSO and centralized identity management |
+| Backend unit tests and manual integration testing | Automated end-to-end testing and load testing |
 | Staff-to-staff communication | Patient-to-staff assistance requests |
 
 ### Future Extension: Patient Assistance
@@ -261,6 +438,10 @@ These workflows would remain deterministic and independent of the LLM.
 ## Known Limitations
 
 - Currently supports one-to-one communication only.
-- Cross-network connectivity and large-scale concurrency have not been validated.
+- WebRTC currently uses STUN without a TURN relay. Audio connectivity may be limited on restrictive networks.
+- Broad cross-network compatibility and large-scale concurrency have not been fully validated.
+- The current cloud deployment uses a single backend instance.
+- In-memory communication states are not preserved across backend restarts.
+- Persistent database recovery across redeployments requires further validation.
 - Automated testing currently focuses on backend business logic.
-- Further security validation and operational safeguards are required before clinical deployment.
+- Further security validation, operational safeguards and compliance assessments are required before clinical deployment.
