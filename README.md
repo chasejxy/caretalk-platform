@@ -51,13 +51,13 @@ CareTalk follows a modular monolith architecture with clearly separated service 
 - npm
 - Git
 - A modern browser with microphone support
-- Groq API key
+- Groq API key (optional)
 
 ### 1. Clone the Repository
 
 ```bash
-git clone <repository-url>
-cd caretalk
+git clone https://github.com/chasejxy/caretalk-platform.git
+cd caretalk-platform
 ```
 
 ### 2. Install Dependencies and Build the Frontend
