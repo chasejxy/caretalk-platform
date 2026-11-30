@@ -116,7 +116,7 @@ app.get("/", (_req, res) => {
 });
 
 // Start server
-const host = httpsEnabled ? "0.0.0.0" : "127.0.0.1";
+const host = "0.0.0.0";
 const protocol = httpsEnabled ? "https" : "http";
 
 httpServer.listen(PORT, host, () => {

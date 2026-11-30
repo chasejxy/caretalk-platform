@@ -3,7 +3,9 @@ import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 
-const dataDirectory = resolve(process.cwd(), "data");
+const dataDirectory = resolve(
+  process.env.DATA_DIR || resolve(process.cwd(), "data")
+);
 
 mkdirSync(dataDirectory, { recursive: true });
 
