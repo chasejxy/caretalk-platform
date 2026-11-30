@@ -261,14 +261,6 @@ These workflows would remain deterministic and independent of the LLM.
 ## Known Limitations
 
 - Currently supports one-to-one communication only.
-- Floor control relies on cooperative client-side microphone enforcement.
-- TURN infrastructure is not implemented.
 - Cross-network connectivity and large-scale concurrency have not been validated.
 - Automated testing currently focuses on backend business logic.
 - Further security validation and operational safeguards are required before clinical deployment.
-
-## Project Scope
-
-CareTalk is a functional MVP developed for a time-boxed engineering challenge, with an emphasis on real-time communication, backend reliability, system architecture and practical AI integration.
-
-It is not a certified medical communication or emergency response system.
